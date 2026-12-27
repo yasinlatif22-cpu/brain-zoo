@@ -8,28 +8,27 @@ worm, a fruit fly larva and a human. Open project.
 
 ## The answer so far
 
-| brain | size | real wiring beats ... of its rewired fakes | net Sharpe |
-|---|---|---|---|
-| worm (*C. elegans*) | 300 neurons | **0.5%** | 0.35 |
-| fruit fly larva | 2,952 neurons | **80%** | -0.04 |
-| human | 414 brain regions | **92%** | 0.24 |
+**No result yet.** The first version of this table said the worm's own wiring was worse than 99.6% of rewired copies. That came from one random seed for the input weights, and it changes with the seed.
 
-- **Wiring alone is not an edge.** Any brain, real or fake, beats a plain regression on the same inputs (worm: net Sharpe
-  0.35 against -0.30), mostly by trading less often. But the worm's own wiring
-  predicts worse than 99.6% of rewired copies of itself.
-- **More complex animals rank higher** against their fakes, but none clears the 95% bar for evidence, and the human map is
-  brain regions measured by MRI, not neurons.
-- **The older the worm, the worse its wiring trades.** A newborn larva's brain ranks mid-pack against its rewirings; an
-  adult's ranks at the bottom. Noticed after the run, so a hypothesis to test, not a finding.
-- **The profit sits in 2018-2022** (worm net Sharpe 0.80) and is about zero
-  before and after. This is a research question, not a strategy to trade.
+| brain | size | real wiring beats ... of its rewired fakes (IC) | net Sharpe |
+|---|---|---|---|
+| worm (*C. elegans*) | 300 neurons | **0.5% to 97%** across 8 seeds (median 35%) | -0.13 to 0.40 |
+| fruit fly larva | 2,952 neurons | 80% (one seed) | -0.04 |
+| human | 414 brain regions | 92% (one seed) | 0.24 |
+
+- **The worm result changes with the random seed.** The seed sets how market features are wired into the sensory neurons. Across 8 seeds the real worm beat 0.5, 39, 97, 72, 15, 47, 31 and 15% of 199 rewirings ([`seeds.py`](seeds.py), prices through 22 December 2026). There is no evidence its wiring is better or worse than a rewired copy.
+- **The fly, human and age results use one seed and have not been re-tested.** Given how far the worm moves, do not rank the species or read an age trend from them.
+- **The real worm beat the plain regression on net Sharpe in all 8 seeds** (-0.13 to 0.40 against -0.30). This was not re-tested for the fake brains.
+- This is a research question, not a strategy to trade.
+- The worm row covers 8 seeds against 199 rewirings. The fly and human rows, and the figures below, are from the
+  original run (seed 0, prices through 8 December 2026).
 
 ## How a brain trades
 
 ![Six market features go into the sensory neurons, echo through the real wiring, and a ridge regression reads a long/short trade off the motor neurons; the same test runs on rewired, random and role-shuffled fake brains](images/how_it_works.png)
 
 The real brain is the recurrent layer of an echo-state network: it is never trained, only read out. Every brain, real or
-fake, gets the same inputs, readout, dates and costs, and every setting was fixed before the first run.
+fake, gets the same inputs, readout, dates and costs, and every setting was fixed before the first run, including a single input-weight seed (0).
 
 ## Worm vs fly vs human
 
@@ -37,7 +36,7 @@ fake, gets the same inputs, readout, dates and costs, and every setting was fixe
 
 Raw scores are not comparable across brains of different sizes, so each brain is only ranked against fakes of itself. Two
 rules a person would write, scored the same way, are on the right: betting that the Visa-Mastercard gap reverts carries
-about as much information as the human brain model (IC 0.035) but loses money after costs
+about as much information as the human brain model did on seed 0 (IC 0.035) but loses money after costs
 (-0.09).
 
 ## Specimen 01: the worm, in depth
@@ -59,7 +58,7 @@ Full method, tables by period and every caveat: [`docs/WRITEUP.md`](docs/WRITEUP
 | ant colony, bee swarm, slime mould, octopus | decisions with no central brain, written as trading rules | behavioural models |
 
 **What would count as an answer:** a real brain that beats its own fakes on a pre-registered test, on data it has never
-seen, after costs, in more than one market.
+seen, after costs, in more than one market, across many input seeds.
 
 ## Reproduce
 
@@ -70,6 +69,7 @@ python -m pytest                 # 6 tests: null brains keep what they claim to 
 python -m zoo.get_data           # connectomes (pinned commits) and Yahoo prices into data/raw/ (git-ignored)
 python -m zoo.run                # about 10 minutes on a laptop; writes results/summary.json
 python -m zoo.figures            # every image in images/
+python seeds.py                  # worm result across 8 input seeds (about 10-20 minutes)
 ```
 
 | file | what it does |
@@ -77,6 +77,7 @@ python -m zoo.figures            # every image in images/
 | `zoo/brains.py` | loads the worm, fly larva and human wiring; builds the rewired, random and role-shuffled fakes |
 | `zoo/reservoir.py` | market features, the brain simulation, the walk-forward readout and scoring |
 | `zoo/run.py` | runs every brain and fake; writes `results/summary.json` |
+| `seeds.py` | the worm test across 8 input seeds; Yahoo prices are not pinned, so a later download gives slightly different values |
 | `zoo/figures.py` | the plates, the GIF and the social preview |
 | `tests/test_zoo.py` | checks the fakes and the no-lookahead guarantee |
 

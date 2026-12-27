@@ -29,6 +29,9 @@ INK, INK2, INK3 = "#eef2ff", "#9aa6cf", "#5d6893"
 LABEL, LABEL_INK = "#e9e4d6", "#1a1a1a"
 MONO, POSTER = "DejaVu Sans Mono", "Anton"
 DPI = 150
+# worm IC rank against 199 rewirings for input seeds 0-7, as printed by seeds.py
+SEED_IC_PCTILE = [0.5, 39.2, 97.0, 71.9, 15.1, 47.2, 31.2, 14.6]
+SEED_RANGE = f"{min(SEED_IC_PCTILE):.1f}% to {max(SEED_IC_PCTILE):.0f}%"
 plt.rcParams.update({"font.family": MONO, "text.color": INK, "font.size": 8.5, "text.parse_math": False})
 
 
@@ -178,8 +181,8 @@ def vs_nulls():
                     "Out-of-sample information coefficient (correlation of prediction with the next-day V/MA spread "
                     f"move), {RES['first_test_day'][:4]}-{RES['last_test_day'][:4]}, "
                     f"{RES['test_sessions']:,} sessions.\nEach curtain is one family of null brains; the green plane is "
-                    f"the real worm. It is beaten by {100 - RES['nulls']['configuration']['real_pctile_ic']:.1f}% of "
-                    "degree-matched rewirings.",
+                    f"the real worm. One input seed (0) is shown:\nacross 8 seeds the worm's rank against 199 rewirings "
+                    f"runs from {SEED_RANGE}.",
                     "Results from zoo/run.py (results/summary.json). No prices are shown.")
     ax = ax3d(fig, [0.05, 0.03, 0.62, 0.78], elev=22, azim=-58)
     bins = np.linspace(0.035, 0.075, 33)
@@ -206,7 +209,7 @@ def vs_nulls():
     ax.set_zticks([])
     ax.set_box_aspect((2.4, 1.1, 0.75))
     x0, y = 6.85, 3.55
-    bg.text(x0, y, "REAL WORM BEATS ... OF EACH FAMILY", fontsize=7.0, color=GLOW)
+    bg.text(x0, y, "REAL WORM BEATS ... (SEED 0)", fontsize=7.0, color=GLOW)
     rows = [("rewired, same degrees", "configuration", CYAN), ("random wiring", "random", MAGENTA),
             ("real wiring, roles shuffled", "roles", AMBER)]
     bg.text(x0 + 2.05, y - 0.27, "IC", fontsize=6.4, color=INK3)
@@ -230,12 +233,11 @@ def vs_nulls():
 # ------------------------------------------------------------------ 3. growing up
 def growing_up():
     st = RES["stages"]
-    fig, bg = plate(10, 4.9, 2, "THE OLDER THE WORM, THE WORSE IT TRADES",
+    fig, bg = plate(10, 4.9, 2, "THE WORM'S BRAIN AT EIGHT AGES: ONE SEED",
                     "The same experiment on the brain at eight ages (Witvliet et al. 2021), each against 100 "
                     "degree-matched rewirings of itself. Column = 5th-95th\npercentile of the rewired brains' IC; "
-                    "green bead = the real brain. A newborn's wiring is ordinary; an adult's is worse than almost "
-                    "every rewiring.",
-                    "Exploratory: one run, settings fixed in advance, trend noticed after the fact.")
+                    "green bead = the real brain. One input seed only: no age trend is claimed.",
+                    "Exploratory: seed 0, not re-tested across seeds.")
     ax = ax3d(fig, [0.0, 0.04, 0.66, 0.8], elev=20, azim=-64)
     for i, s in enumerate(st):
         lo, md, hi = s["null_ic"]["5"], s["null_ic"]["50"], s["null_ic"]["95"]
@@ -275,7 +277,8 @@ def species():
     fig, bg = plate(10, 5.0, 3, "WORM VS FLY VS HUMAN: DOES THE WIRING MATTER?",
                     "How each real brain ranks against 200 rewired copies (same connections per node, cyan) and 200 random "
                     "graphs (magenta)\nof itself, by out-of-sample IC. 50% = no better than a fake; 95% = the usual bar "
-                    "for evidence. Human = MRI regions, not neurons.",
+                    "for evidence. Human = MRI regions, not neurons.\n"
+                    f"Bars are one input seed. The line on the worm shows 8 seeds ({SEED_RANGE}); fly and human are untested.",
                     "Same market, inputs, readout model, dates and costs for every brain. Exploratory.",
                     specimen="THREE SPECIES")
     ax = ax3d(fig, [0.03, 0.03, 0.62, 0.8], elev=20, azim=-60)
@@ -293,6 +296,11 @@ def species():
             pv = s[fam]["real_pctile_ic"]
             ax.text(x0 + 0.25, 0.25, h + 6, f"{pv:.0f}%" if pv >= 1 else f"{pv:.1f}%", ha="center", fontsize=8,
                     color=c, family=POSTER)
+    lo, hi = min(SEED_IC_PCTILE), max(SEED_IC_PCTILE)          # worm, rewired family, across seeds
+    ax.plot([-0.14, -0.14], [0.0, 0.0], [lo, hi], color=GLOW, lw=1.8, zorder=20)
+    for z in (lo, hi):
+        ax.plot([-0.23, -0.05], [0.0, 0.0], [z, z], color=GLOW, lw=1.8, zorder=20)
+    ax.text(-0.14, 0.0, hi + 5, "8 SEEDS", ha="center", fontsize=6, color=GLOW, zorder=20)
     for z, c, lab in ((50, INK2, "coin flip"), (95, GLOW, "evidence bar")):
         X, Y = np.meshgrid([-0.3, len(sp) * 1.7], [-0.2, 0.7])
         ax.plot_surface(X, Y, np.full_like(X, z, dtype=float), color=c, alpha=0.08, shade=False)
@@ -323,7 +331,7 @@ def species():
         bg.text(x0 + 1.25, yy, f"{hr[key]['ic']:.3f}", fontsize=6.4, color=INK)
         bg.text(x0 + 1.95, yy, f"{hr[key]['sharpe_net']:.2f}", fontsize=6.4, color=INK)
     bg.text(x0, y2 - 0.75, "IC levels are not comparable across species", fontsize=5.8, color=INK3)
-    bg.text(x0, y2 - 0.92, "(different sizes); the ranks are.", fontsize=5.8, color=INK3)
+    bg.text(x0, y2 - 0.92, "(different sizes). Ranks use one seed.", fontsize=5.8, color=INK3)
     save(fig, "species.png")
 
 # ------------------------------------------------------------------ 0. how it works
@@ -406,7 +414,6 @@ def cover():
     full = RUN["activity"]
     dev = np.abs(full - full.mean(0))
     act = np.clip(dev / (np.percentile(dev, 98, axis=0) + 1e-9), 0, 1)
-    sp = {s["key"]: s for s in RES["species"]}
     w, h = 12.8, 6.4
     fig = plt.figure(figsize=(w, h), facecolor=VOID)
     bg = fig.add_axes([0, 0, 1, 1], zorder=-10)
@@ -423,14 +430,10 @@ def cover():
     bg.text(0.65, h - 1.6, "Can a worm, a fly or a human brain trade Visa vs Mastercard?", fontsize=13, color=INK, va="top")
     bg.text(0.65, h - 2.0, "Real wiring diagrams as trading models, each tested against 400+ fake brains", fontsize=10,
             color=INK2, va="top")
-    x0 = 9.2
-    bg.text(x0, h - 0.65, "REAL WIRING BEATS ... OF ITS FAKES", fontsize=8.2, color=GLOW, va="top")
-    for k, (key, lab) in enumerate((("worm", "worm, 300 neurons"), ("fly", "fruit fly larva, 2,952"),
-                                    ("human", "human, 414 regions"))):
-        v = sp[key]["rewired"]["real_pctile_ic"]
-        bg.text(x0, h - 1.03 - k * 0.36, lab, fontsize=9, color=INK2, va="top")
-        bg.text(w - 0.6, h - 1.0 - k * 0.36, f"{v:.0f}%" if v >= 1 else f"{v:.1f}%", fontsize=12, color=INK, va="top",
-                ha="right", family=POSTER)
+    x0 = 8.9
+    bg.text(x0, h - 0.65, "OPEN QUESTION", fontsize=8.2, color=GLOW, va="top")
+    bg.text(x0, h - 1.05, "RESULTS VARY BY SEED", fontsize=20, color=INK, va="top", family=POSTER)
+    bg.text(x0, h - 1.62, f"worm vs its fakes: {SEED_RANGE}", fontsize=9, color=INK2, va="top")
     for i, (lab, c) in enumerate((("sensory: market in", CYAN), ("interneuron", GLOW), ("motor: trade out", MAGENTA))):
         bg.scatter([0.8 + i * 2.6], [0.5], s=40, color=c)
         bg.text(0.95 + i * 2.6, 0.5, lab, fontsize=9, color=INK2, va="center")
